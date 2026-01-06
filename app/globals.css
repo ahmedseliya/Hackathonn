@@ -1,53 +1,50 @@
+/* app/globals.css */
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@keyframes scanlines {
-  0% { background-position: 0 0, 0 0; }
-  100% { background-position: 0 100%, 0 0; }
-}
-
-.animate-scanlines {
-  animation: scanlines 8s linear infinite;
-}
-
-.scrollbar-hide::-webkit-scrollbar {
-  display: none;
-}
-.scrollbar-hide {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
-}
-
-.mask-gradient-b {
-  mask-image: linear-gradient(to bottom, transparent 0%, black 10%, black 100%);
-}
-
-:root {
-  --font-serif: var(--font-special-elite), serif; 
-  --font-mono: var(--font-roboto-mono), monospace; 
-  --font-sans: var(--font-inter), sans-serif; 
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --primary-linear: linear-linear(135deg, #667eea 0%, #764ba2 100%);
+  --telegraph-bg: #1a1a2e;
+  --switchboard-bg: #2d3047;
+  --internet-bg: #16213e;
+  --sms-bg: #0f3460;
+  --modern-bg: #0f172a;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: #0f172a;
+  min-height: 100vh;
+  color: white;
+  font-family: 'Segoe UI', system-ui, sans-serif;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+::-webkit-scrollbar-thumb {
+  background: linear-linear(135deg, #667eea 0%, #764ba2 100%);
+  border-radius: 4px;
+}
+
+/* Glass effect */
+.glass-effect {
+  background: rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+/* Morse code animation */
+@keyframes morseDot {
+  0%, 100% { opacity: 0; }
+  50% { opacity: 1; }
+}
+
+@keyframes morseDash {
+  0%, 100% { opacity: 0; }
+  60% { opacity: 1; }
 }

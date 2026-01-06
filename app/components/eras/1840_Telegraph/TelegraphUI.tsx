@@ -1,92 +1,190 @@
-'use client';
+'use client'
 
-import React, { useState, useRef, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import React, { useState, useEffect, useRef } from 'react'
 
-export default function TelegraphUI() {
-  const [tape, setTape] = useState<string[]>([]);
-  const [isPressed, setIsPressed] = useState(false);
-  const pressStartTime = useRef<number>(0);
+interface TelegraphUIProps {
+  onSendMessage: (message: string) => void
+  isConnected: boolean
+}
 
-  // 🔊 Feature: Simulate the "Click-Clack" of the machine
-  const handlePressStart = () => {
+const TelegraphUI: React.FC<TelegraphUIProps> = ({ onSendMessage, isConnected }) => {
+  const [currentMorse, setCurrentMorse] = useState('')
+  const [translatedText, setTranslatedText] = useState('')
+  const [isPressed, setIsPressed] = useState(false)
+  
+  const pressStartTime = useRef<number>(0)
+  const timeoutRef = useRef<NodeJS.Timeout | null>(null)
+
+  const morseToAlpha: { [key: string]: string } = {
+    '.-': 'A', '-...': 'B', '-.-.': 'C', '-..': 'D', '.': 'E', '..-.': 'F',
+    '--.': 'G', '....': 'H', '..': 'I', '.---': 'J', '-.-': 'K', '.-..': 'L',
+    '--': 'M', '-.': 'N', '---': 'O', '.--.': 'P', '--.-': 'Q', '.-.': 'R',
+    '...': 'S', '-': 'T', '..-': 'U', '...-': 'V', '.--': 'W', '-..-': 'X',
+    '-.--': 'Y', '--..': 'Z', '.----': '1', '..---': '2', '...--': '3',
+    '....-': '4', '.....': '5', '-....': '6', '--...': '7', '---..': '8',
+    '----.': '9', '-----': '0', '/': ' '
+  }
+
+  // Split dictionary for the layout
+  const dictionaryEntries = Object.entries(morseToAlpha);
+  const mainGrid = dictionaryEntries.slice(0, 30); // Alphabet + early numbers
+  const lastRow = dictionaryEntries.slice(30); // 6, 7, 8, 9, 0, Space
+
+  useEffect(() => {
+    if (currentMorse !== '' && !isPressed) {
+      timeoutRef.current = setTimeout(() => {
+        const char = morseToAlpha[currentMorse] || '?';
+        setTranslatedText(prev => prev + char);
+        setCurrentMorse('');
+      }, 800);
+    }
+    return () => { if (timeoutRef.current) clearTimeout(timeoutRef.current); }
+  }, [currentMorse, isPressed]);
+
+  const handleKeyDown = (e?: React.MouseEvent | React.TouchEvent) => {
+    if (!isConnected) return;
+    if (e && e.cancelable) e.preventDefault(); 
+    if (timeoutRef.current) clearTimeout(timeoutRef.current);
     setIsPressed(true);
     pressStartTime.current = Date.now();
-  };
+  }
 
-  const handlePressEnd = () => {
+  const handleKeyUp = (e?: React.MouseEvent | React.TouchEvent) => {
+    if (!isConnected || !isPressed) return;
+    if (e && e.cancelable) e.preventDefault();
     setIsPressed(false);
     const duration = Date.now() - pressStartTime.current;
     
-    // Logic: Short tap (< 200ms) is Dot, Long tap is Dash
-    const symbol = duration < 200 ? "•" : "—";
-    
-    // Add to tape array
-    setTape(prev => [...prev, symbol]);
-  };
+    // Standard Telegraph timing: Dot < 200ms, Dash > 200ms
+    if (duration < 200) {
+      setCurrentMorse(prev => prev + '.');
+    } else {
+      setCurrentMorse(prev => prev + '-');
+    }
+  }
+
+  const handleSend = () => {
+    if (translatedText.trim()) {
+      onSendMessage(translatedText);
+      setTranslatedText('');
+      setCurrentMorse('');
+    }
+  }
 
   return (
-    <div className="flex flex-col items-center justify-between h-full p-4 md:p-12 font-serif text-[#3E2723]">
-      
-      {/* 📜 The Scrolling Paper Tape Mechanism */}
-      <div className="relative w-full max-w-3xl h-32 bg-[#EFEBE9] border-y-8 border-[#5D4037] shadow-2xl flex items-center overflow-hidden">
-        {/* The Metal Guide Rails (Visual Decoration) */}
-        <div className="absolute top-0 left-0 right-0 h-2 bg-linear-to-b from-[#8D6E63] to-transparent z-20" />
-        <div className="absolute bottom-0 left-0 right-0 h-2 bg-linear-to-t from-[#8D6E63] to-transparent z-20" />
-        
-        {/* The Paper Moving Animation */}
-        <div className="flex items-center justify-end w-full px-12 gap-4">
-          <AnimatePresence>
-            {tape.map((char, index) => (
-              <motion.span
-                key={index}
-                initial={{ opacity: 0, x: 50 }}
-                animate={{ opacity: 1, x: 0 }}
-                className="text-6xl font-bold font-mono tracking-tighter"
-              >
-                {char}
-              </motion.span>
-            ))}
-          </AnimatePresence>
-          {/* Blinking "Ink" Head */}
-          <div className="w-1 h-16 bg-[#3E2723] animate-pulse ml-4" />
+    <div className="p-6 text-white font-sans select-none">
+      {/* HEADER */}
+      <div className="flex items-center justify-between mb-6">
+        <div>
+          <h2 className="text-2xl font-bold tracking-tight text-cyan-400">TELEGRAPH STATION</h2>
+          <p className="text-xs text-gray-500 uppercase tracking-widest font-medium">Manual Morse Encoder</p>
+        </div>
+        <div className="flex items-center gap-2 bg-black/40 px-3 py-1.5 rounded-full border border-white/10">
+          <div className={`w-2 h-2 rounded-full ${isConnected ? 'bg-cyan-500 animate-pulse shadow-[0_0_8px_#22d3ee]' : 'bg-red-500'}`}></div>
+          <span className="text-[10px] font-bold uppercase tracking-wider">{isConnected ? 'System Online' : 'Offline'}</span>
         </div>
       </div>
 
-      {/* 🏷️ Instruction Plate */}
-      <div className="mt-8 border-4 border-[#8D6E63] p-4 bg-[#D7CCC8] shadow-lg transform -rotate-1">
-        <p className="text-center font-bold tracking-[0.2em] text-xs uppercase opacity-70">
-          Western Union Telegraph Co.
-        </p>
-        <p className="text-center text-sm font-bold mt-1">
-          HOLD for DASH (—) • TAP for DOT (•)
-        </p>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        
+        {/* TAPE DISPLAY */}
+        <div className="md:col-span-2 space-y-4">
+          <div className="bg-black/60 backdrop-blur-xl border border-white/10 rounded-2xl p-8 shadow-2xl relative overflow-hidden group">
+            <div className="absolute -top-24 -left-24 w-48 h-48 bg-cyan-500/10 blur-[100px]"></div>
+            <div className="absolute -bottom-24 -right-24 w-48 h-48 bg-purple-500/10 blur-[100px]"></div>
+            
+            <div className="relative z-10 flex flex-col items-center justify-center min-h-160px">
+              <div className="text-5xl font-mono tracking-[0.5em] text-cyan-400 drop-shadow-[0_0_15px_rgba(34,211,238,0.6)] mb-6 transition-all min-h-60px">
+                {currentMorse || <span className="opacity-10">....</span>}
+              </div>
+              <div className="w-full h-1px bg-linear-to-r from-transparent via-white/20 to-transparent mb-6"></div>
+              <div className="text-3xl font-bold tracking-widest uppercase text-white drop-shadow-sm min-h-40px text-center">
+                {translatedText || <span className="text-sm font-medium opacity-20 tracking-normal italic uppercase">Awaiting input signal...</span>}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex gap-3">
+            <button 
+              onClick={handleSend}
+              disabled={!translatedText}
+              className="flex-1 bg-cyan-600 hover:bg-cyan-500 disabled:bg-gray-800 disabled:text-gray-600 font-bold uppercase py-4 rounded-xl transition-all active:scale-[0.98] shadow-lg shadow-cyan-900/20"
+            >
+              Dispatch Transmission
+            </button>
+            <button 
+              onClick={() => { setTranslatedText(''); setCurrentMorse(''); }}
+              className="px-6 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl text-xs font-bold uppercase transition-colors"
+            >
+              Reset
+            </button>
+          </div>
+        </div>
+
+        {/* TAP KEY */}
+        <div className="bg-white/5 backdrop-blur-md border border-white/10 rounded-2xl p-6 flex flex-col items-center justify-between relative overflow-hidden">
+          <div className="absolute top-0 left-0 w-full h-1 bg-linear-to-r from-transparent via-cyan-500 to-transparent opacity-50"></div>
+          
+          <div className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-4">Signal Input Controller</div>
+
+          <div className="relative">
+            <div className={`absolute inset-0 rounded-full blur-xl transition-all duration-75 ${isPressed ? 'bg-cyan-500/40 scale-125' : 'bg-transparent scale-100'}`}></div>
+            
+            <button
+              onMouseDown={handleKeyDown}
+              onMouseUp={handleKeyUp}
+              onMouseLeave={handleKeyUp}
+              onTouchStart={handleKeyDown}
+              onTouchEnd={handleKeyUp}
+              className={`
+                relative w-32 h-32 rounded-full border-2 transition-all duration-75 flex items-center justify-center cursor-pointer touch-none
+                ${isPressed 
+                  ? 'bg-cyan-500 border-white scale-95 shadow-[0_0_40px_rgba(34,211,238,0.5)]' 
+                  : 'bg-black/40 border-cyan-500/50 hover:border-cyan-400 shadow-xl'}
+              `}
+            >
+              <span className={`font-black text-lg uppercase pointer-events-none tracking-tight ${isPressed ? 'text-black' : 'text-cyan-400'}`}>
+                {isPressed ? 'SIGNAL' : 'TAP'}
+              </span>
+            </button>
+          </div>
+
+          <div className="mt-6 text-center">
+            <div className="text-[10px] text-gray-400 uppercase font-bold tracking-tighter">
+              Tap for <span className="text-cyan-400 font-bold px-1 text-xs">●</span> 
+              <span className="mx-2">|</span> 
+              Hold for <span className="text-cyan-400 font-bold px-1 text-xs">—</span>
+            </div>
+          </div>
+        </div>
       </div>
 
-      {/* 🔨 The Giant Brass Morse Key */}
-      <div className="mt-auto relative group">
-        {/* The Base */}
-        <div className="absolute inset-x-0 bottom-0 h-4 bg-black/20 rounded-[50%] blur-xl transform scale-y-50 group-hover:scale-110 transition-transform" />
+      {/* FULL SIGNAL REFERENCE */}
+      <div className="mt-8 bg-black/40 border border-white/5 rounded-2xl p-6">
+        <h3 className="text-[10px] font-black text-cyan-500 uppercase tracking-[0.3em] mb-6 text-center opacity-80">Morse Dictionary Reference</h3>
         
-        <motion.button
-          whileTap={{ scale: 0.95, y: 15 }} // Physical depression effect
-          onMouseDown={handlePressStart}
-          onMouseUp={handlePressEnd}
-          onMouseLeave={handlePressEnd}
-          className={`
-            relative z-10 w-40 h-40 rounded-full 
-            bg-linear-to-br from-[#FFD54F] via-[#FFB300] to-[#FF6F00]
-            border-b-12 border-[#E65100]
-            shadow-[0_20px_40px_rgba(0,0,0,0.4)]
-            flex items-center justify-center
-            transition-all duration-100
-            ${isPressed ? 'border-b-0 translate-y-3 shadow-sm' : ''}
-          `}
-        >
-          <div className="absolute top-4 left-6 w-12 h-8 bg-white/40 rounded-full blur-[2px]" />
-          <div className="w-32 h-32 rounded-full border-4 border-[#E65100]/30" />
-        </motion.button>
+        {/* Main Alpha-Numeric Grid */}
+        <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-10 gap-3 mb-4">
+          {mainGrid.map(([code, letter]) => (
+            <div key={letter} className="flex flex-col items-center p-2 rounded-lg bg-white/0.03 border border-white/5 hover:border-cyan-500/30 transition-colors group">
+              <span className="text-sm font-bold text-gray-300 group-hover:text-cyan-400 transition-colors">{letter}</span>
+              <span className="text-[10px] font-mono text-cyan-400/80 group-hover:text-cyan-400 font-bold transition-colors">{code}</span>
+            </div>
+          ))}
+        </div>
+
+        {/* Centered Last Row */}
+        <div className="flex flex-wrap justify-center gap-3">
+          {lastRow.map(([code, letter]) => (
+            <div key={letter} className="flex flex-col items-center p-2 min-w-70px rounded-lg bg-white/0.03 border border-white/5 hover:border-cyan-500/30 transition-colors group">
+              <span className="text-sm font-bold text-gray-300 group-hover:text-cyan-400 transition-colors">{letter === ' ' ? 'SPACE' : letter}</span>
+              <span className="text-[10px] font-mono text-cyan-400/80 group-hover:text-cyan-400 font-bold transition-colors">{code}</span>
+            </div>
+          ))}
+        </div>
       </div>
     </div>
-  );
+  )
 }
+
+export default TelegraphUI
